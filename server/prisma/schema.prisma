@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id             Int      @id @default(autoincrement())
+  nombre         String
+  email          String   @unique
+  password       String
+  rol            String   @default("EMPLEADO") // ADMIN, EMPLEADO
+  fecha_creacion DateTime @default(now())
+  ventas         Venta[]
+  movimientos    MovimientoInventario[]
+}
+
+model Categoria {
+  id          Int       @id @default(autoincrement())
+  nombre      String
+  descripcion String?
+  productos   Producto[]
+}
+
+model Producto {
+  id             Int      @id @default(autoincrement())
+  nombre         String
+  codigo_barras  String   @unique
+  precio_compra  Decimal  @default(0.00) @db.Decimal(10, 2)
+  precio_venta   Decimal  @default(0.00) @db.Decimal(10, 2)
+  stock          Int      @default(0)
+  stock_minimo   Int      @default(5)
+  imagen         String?
+  estado         String   @default("ACTIVO") // ACTIVO, INACTIVO
+  fecha_creacion DateTime @default(now())
+  
+  categoria_id   Int
+  categoria      Categoria @relation(fields: [categoria_id], references: [id])
+  
+  detalles_venta DetalleVenta[]
+  movimientos    MovimientoInventario[]
+}
+
+model Venta {
+  id         Int      @id @default(autoincrement())
+  fecha      DateTime @default(now())
+  total      Decimal  @default(0.00) @db.Decimal(10, 2)
+  
+  usuario_id Int
+  usuario    Usuario  @relation(fields: [usuario_id], references: [id])
+  
+  detalles   DetalleVenta[]
+}
+
+model DetalleVenta {
+  id              Int      @id @default(autoincrement())
+  cantidad        Int
+  precio_unitario Decimal  @db.Decimal(10, 2)
+  subtotal        Decimal  @db.Decimal(10, 2)
+  
+  venta_id        Int
+  venta           Venta    @relation(fields: [venta_id], references: [id])
+  
+  producto_id     Int
+  producto        Producto @relation(fields: [producto_id], references: [id])
+}
+
+model MovimientoInventario {
+  id               Int      @id @default(autoincrement())
+  tipo_movimiento  String   // ENTRADA, SALIDA, AJUSTE
+  cantidad         Int
+  fecha            DateTime @default(now())
+  
+  producto_id      Int
+  producto         Producto @relation(fields: [producto_id], references: [id])
+  
+  usuario_id       Int
+  usuario          Usuario  @relation(fields: [usuario_id], references: [id])
+}
